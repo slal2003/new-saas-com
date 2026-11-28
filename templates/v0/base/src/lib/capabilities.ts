@@ -1,6 +1,6 @@
 export type AuthMode = "real" | "demo" | "unconfigured";
 export type DataMode = "convex" | "fixtures" | "unconfigured";
-export type BillingMode = "stripe" | "demo" | "unconfigured";
+export type BillingMode = "stripe" | "demo" | "none" | "unconfigured";
 
 export type MissingSetting = {
   key: string;
@@ -20,7 +20,7 @@ type Env = Record<string, string | undefined>;
 
 const AUTH_VALUES = new Set(["real", "demo"]);
 const DATA_VALUES = new Set(["convex", "fixtures"]);
-const BILLING_VALUES = new Set(["stripe", "demo"]);
+const BILLING_VALUES = new Set(["stripe", "demo", "none"]);
 
 function read(env: Env, key: string): string | undefined {
   const value = env[key]?.trim();
@@ -48,7 +48,7 @@ export function resolveCapabilities(
     invalid("NEXT_PUBLIC_DATA_MODE", ["convex", "fixtures"]);
   }
   if (billingValue && !BILLING_VALUES.has(billingValue)) {
-    invalid("NEXT_PUBLIC_BILLING_MODE", ["stripe", "demo"]);
+    invalid("NEXT_PUBLIC_BILLING_MODE", ["stripe", "demo", "none"]);
   }
 
   const explicitDemo =
@@ -145,7 +145,19 @@ let cached: Capabilities | null = null;
 
 export function getCapabilities(): Capabilities {
   if (!cached) {
-    cached = resolveCapabilities(process.env, process.env.NODE_ENV ?? "development");
+    // IMPORTANT: literal `process.env.NEXT_PUBLIC_*` member expressions only.
+    // The bundler inlines these into client bundles; dynamic `env[key]`
+    // access is NOT inlined and silently reads undefined in the browser in
+    // production builds (it appears to work in dev, where Next populates
+    // the process.env shim at runtime).
+    const env: Env = {
+      NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
+      NEXT_PUBLIC_AUTH_MODE: process.env.NEXT_PUBLIC_AUTH_MODE,
+      NEXT_PUBLIC_DATA_MODE: process.env.NEXT_PUBLIC_DATA_MODE,
+      NEXT_PUBLIC_BILLING_MODE: process.env.NEXT_PUBLIC_BILLING_MODE,
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    };
+    cached = resolveCapabilities(env, process.env.NODE_ENV ?? "development");
   }
   return cached;
 }
