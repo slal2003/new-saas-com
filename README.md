@@ -96,5 +96,7 @@ schema lives in one module: `src/lib/spec/schema.ts`.
 - [docs/04-conventions.md](docs/04-conventions.md) — styling, auth selection, payments, code conventions
 - [docs/05-v0-bootstrap.md](docs/05-v0-bootstrap.md) — what shipped, what is stubbed, decisions to review
 - [docs/06-new-user-flow.md](docs/06-new-user-flow.md) — post-payment widget-to-project flow, gaps, and recommendations
+- [docs/07-dogfooding-findings.md](docs/07-dogfooding-findings.md) — what the first generated app proved about the template
+- [docs/08-sandboxes.md](docs/08-sandboxes.md) — creating a SaaS without a custom domain, and tearing it down
 - [docs/reference/convex-auth-v2.md](docs/reference/convex-auth-v2.md) — Convex Auth v2 reference
 - [docs/reference/theme/](docs/reference/theme/) — the exact tweakcn theme files to start from
