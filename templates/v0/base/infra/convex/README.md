@@ -20,8 +20,10 @@ The old `ghcr.io/get-convex/*` namespace is private; anonymous pulls fail. Use
    "Hex-decoded key was 24 bytes, not 32".
 2. `POSTGRES_URL` (not `DATABASE_URL`) has **no database name in the path**:
    `postgres://convex:<password>@postgres:5432?sslmode=disable`.
-   Keep `POSTGRES_DB` equal to `INSTANCE_NAME` — the backend connects to the
-   database named after the instance, and this ensures it exists.
+   Keep `POSTGRES_DB` equal to `INSTANCE_NAME` **with hyphens replaced by
+   underscores** — the backend connects to the database named after the
+   instance (`new-saas` → `new_saas`), and the compose default already matches
+   so Postgres creates it.
 3. `DO_NOT_REQUIRE_SSL=TRUE` + `?sslmode=disable` for the compose postgres.
 4. Keep `INSTANCE_SECRET`, `POSTGRES_PASSWORD`, and `POSTGRES_URL` in Dokploy's
    compose environment. Never commit them.

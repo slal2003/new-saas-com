@@ -95,8 +95,12 @@ now matches it (with the project slug substituted); key deltas:
 - `POSTGRES_URL`, not `DATABASE_URL`; **no database name in the URL path**;
   `?sslmode=disable` + `DO_NOT_REQUIRE_SSL=TRUE` for a plain compose
   postgres.
-- the backend connects to a database named after `INSTANCE_NAME` — create
-  it once (`CREATE DATABASE hub;`).
+- the backend connects to a database named after `INSTANCE_NAME` **with
+  hyphens replaced by underscores** (`hub` → `hub`; `new-saas` → `new_saas`).
+  Set `POSTGRES_DB` to that underscored name so Postgres creates it at init.
+  Verified live on the first new-saas deploy: a `new-saas` database produced
+  `FATAL: database "new_saas" does not exist`, so the template now renders
+  `POSTGRES_DB` from `{{project.slug_db}}`.
 - `INSTANCE_SECRET` must be exactly **32 bytes** (`openssl rand -hex 32`;
   24 bytes fails with "Hex-decoded key was 24 bytes, not 32").
 - `expose`, not `ports`, + Dokploy traefik labels for routing.

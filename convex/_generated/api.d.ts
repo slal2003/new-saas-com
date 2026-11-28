@@ -2,7 +2,9 @@
 /**
  * Generated `api` utility.
  *
- * Regenerate with `npx convex codegen` after `npx convex dev`.
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
  * @module
  */
 
@@ -10,6 +12,7 @@ import type * as auditEvents from "../auditEvents.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as integrations from "../integrations.js";
+import type * as lib_access from "../lib/access.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as projects from "../projects.js";
 import type * as provisionJobs from "../provisionJobs.js";
@@ -23,15 +26,13 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
-import type { ComponentApi as AuthCoreApi } from "@convex-dev/auth/_generated/component.js";
-import type { ComponentApi as AuthPasswordApi } from "@convex-dev/auth/components/password/_generated/component.js";
-import type { ComponentApi as AuthUsernameApi } from "@convex-dev/auth/components/username/_generated/component.js";
 
 declare const fullApi: ApiFromModules<{
   auditEvents: typeof auditEvents;
   auth: typeof auth;
   http: typeof http;
   integrations: typeof integrations;
+  "lib/access": typeof lib_access;
   "lib/auth": typeof lib_auth;
   projects: typeof projects;
   provisionJobs: typeof provisionJobs;
@@ -41,18 +42,34 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
 }>;
 
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
 export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">
 >;
 
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
 export declare const internal: FilterApi<
   typeof fullApi,
   FunctionReference<any, "internal">
 >;
 
 export declare const components: {
-  auth: AuthCoreApi<"auth">;
-  authPassword: AuthPasswordApi<"authPassword">;
-  authUsername: AuthUsernameApi<"authUsername">;
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
 };

@@ -64,6 +64,8 @@ describe("deterministic renderer", () => {
 
     expect(compose).toContain("ghcr.io/convex/convex-backend:latest");
     expect(compose).toContain("POSTGRES_URL");
+    // Convex maps instance-name hyphens to underscores for the database name.
+    expect(compose).toContain("POSTGRES_DB=${POSTGRES_DB:-northstar_notes}");
     expect(compose).not.toContain("image: ghcr.io/get-convex");
     expect(compose).toContain("expose:");
     expect(rendered.files["infra/convex/README.md"]).toContain("exactly 32 bytes");
