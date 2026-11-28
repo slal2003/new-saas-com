@@ -2,13 +2,22 @@
 /**
  * Generated `api` utility.
  *
- * This file is checked in so typecheck/build work before a Convex deployment
- * exists. Regenerate with `npx convex codegen` after `npx convex dev`.
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
  * @module
  */
 
 import { anyApi, componentsGeneric } from "convex/server";
 
+/**
+ * A utility for referencing Convex functions in your app's API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
 export const api = anyApi;
 export const internal = anyApi;
 export const components = componentsGeneric();

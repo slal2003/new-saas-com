@@ -88,6 +88,9 @@ function substitutions(spec: ResolvedProjectSpec, slug: string): Record<string, 
   return {
     "{{project.name}}": spec.name,
     "{{project.slug}}": slug,
+    // Convex derives its Postgres database name from INSTANCE_NAME with hyphens
+    // replaced by underscores, so the compose default must match.
+    "{{project.slug_db}}": slug.replace(/-/g, "_"),
     "{{project.description}}": spec.description,
     "{{project.domain}}": spec.domain ?? "localhost:3000",
     "{{spec.structure}}": spec.structure,

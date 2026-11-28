@@ -7,8 +7,9 @@ name: {{project.slug}}-convex
 #   and anonymous pulls are denied).
 # - POSTGRES_URL (not DATABASE_URL), with NO database name in the path.
 #   sslmode=disable + DO_NOT_REQUIRE_SSL for a plain compose postgres.
-# - The backend connects to a database named after INSTANCE_NAME. Keep
-#   POSTGRES_DB equal to INSTANCE_NAME (the default here) so it is created.
+# - The backend connects to a database named after INSTANCE_NAME with hyphens
+#   replaced by underscores ("new-saas" -> "new_saas"). Keep POSTGRES_DB equal
+#   to that underscored name (the default here) so Postgres creates it.
 # - INSTANCE_SECRET must be exactly 32 bytes: openssl rand -hex 32.
 # - expose (not ports) plus Dokploy domain routing. Traefik sits in front.
 # - Convex function secrets are NOT set here. The action sandbox does not
@@ -20,7 +21,7 @@ services:
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-convex}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB:-{{project.slug}}}
+      - POSTGRES_DB=${POSTGRES_DB:-{{project.slug_db}}}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

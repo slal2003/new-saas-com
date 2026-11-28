@@ -71,20 +71,28 @@ test mode.
 The repo ships a multi-stage `Dockerfile` (Next.js `output: "standalone"`) for
 Dokploy, with Cloudflare DNS on the `appsai.eu` zone.
 
-1. Create the Dokploy application from this repo and point
-   `new-saas.appsai.eu` at it (TLS via Traefik/Let's Encrypt).
-2. Set the public values as **build args and runtime application env**:
+1. Create the Dokploy application from this repo, add the domain
+   `new-saas.appsai.eu` (container port 3000, certificate type `letsencrypt`),
+   and enable auto-deploy on `main`.
+2. Cloudflare DNS on `appsai.eu`: add `new-saas` as a **proxied (orange)** A
+   record to the deploy server. The `*.appsai.eu` wildcard origin certificate
+   shadows one-level hosts, so a DNS-only record serves the Cloudflare Origin
+   CA certificate, which browsers reject. Two-level hosts
+   (`new-saas.cloud.cvx.appsai.eu`, `new-saas.site.cvx.appsai.eu`,
+   `new-saas.dashboard.cvx.appsai.eu`) get Let's Encrypt certificates and can
+   stay DNS-only.
+3. Set the public values as **build args and runtime application env**:
    `NEXT_PUBLIC_APP_URL=https://new-saas.appsai.eu`,
    `NEXT_PUBLIC_CONVEX_URL=<deployment>`, `NEXT_PUBLIC_AUTH_MODE=real`,
    `NEXT_PUBLIC_DATA_MODE=convex`, `NEXT_PUBLIC_BILLING_MODE=stripe`,
    `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=...`.
    Build args alone do not reach the runner stage; the application env is the
    source of truth for SSR and middleware.
-3. Set the Convex **deployment** env (the action sandbox does not inherit
+4. Set the Convex **deployment** env (the action sandbox does not inherit
    container env):
    `npx convex env set STRIPE_SECRET_KEY sk_live_...` and
    `npx convex env set SITE_URL https://new-saas.appsai.eu`.
-4. The image copies `templates/` into the runner so `/api/scaffold` can render
+5. The image copies `templates/` into the runner so `/api/scaffold` can render
    ZIPs at runtime.
 
 The self-hosted Convex backend is deployed separately; use
