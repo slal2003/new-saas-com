@@ -1,5 +1,6 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { ACCESS_PASS, findUsablePass, listAccessPasses } from "./lib/access";
 import { requireUserId } from "./lib/auth";
 
 const structureValidator = v.union(v.literal("simple"), v.literal("complex"));
@@ -63,6 +64,21 @@ export const createFromSpec = mutation({
       throw new Error(`You already have a project with slug "${slug}".`);
     }
 
+    const pass = await findUsablePass(ctx, userId);
+    if (!pass) {
+      const passes = await listAccessPasses(ctx, userId);
+      if (passes.length === 0) {
+        throw new ConvexError({
+          code: "PAYMENT_REQUIRED",
+          message: `A ${ACCESS_PASS.label} is required to save projects.`,
+        });
+      }
+      throw new ConvexError({
+        code: "PROJECT_LIMIT_REACHED",
+        message: `Your ${ACCESS_PASS.label} covers ${ACCESS_PASS.projectLimit} projects. Buy another pass to continue.`,
+      });
+    }
+
     const now = Date.now();
     const projectId = await ctx.db.insert("projects", {
       ownerId: userId,
@@ -88,6 +104,7 @@ export const createFromSpec = mutation({
     });
 
     await ctx.db.patch(projectId, { currentSpecId: specId, updatedAt: now });
+    await ctx.db.patch(pass._id, { projectsUsed: pass.projectsUsed + 1 });
 
     await ctx.db.insert("auditEvents", {
       ownerId: userId,

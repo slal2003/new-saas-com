@@ -47,6 +47,10 @@ const SETTINGS = [
 
 export default function SetupPage() {
   const capabilities = getCapabilities();
+  const noBilling = capabilities.billing.mode === "none";
+  const settings = SETTINGS.filter((setting) =>
+    noBilling ? !setting.key.startsWith("STRIPE") : true,
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -104,7 +108,7 @@ export default function SetupPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            {SETTINGS.map((setting) => {
+            {settings.map((setting) => {
               const present = Boolean(process.env[setting.key]?.trim());
               return (
                 <div

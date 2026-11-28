@@ -1,7 +1,9 @@
 # Infrastructure — New SaaS
 
 These are the defaults the tool teaches and (later) automates. The same
-defaults apply to this tool's own deployment.
+defaults apply to this tool's own deployment: **new-saas.appsai.eu**, on the
+`appsai.eu` Cloudflare zone, served by Dokploy from the repo `Dockerfile`
+(Next.js standalone output) against a self-hosted Convex deployment.
 
 ## Defaults
 

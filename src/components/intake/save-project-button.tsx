@@ -6,6 +6,7 @@ import { useMutation } from "convex/react";
 import { Loader2, Save } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import { accessErrorCode, accessErrorMessage } from "@/lib/studio";
 import { slugify } from "@/lib/spec/plan";
 import { toProjectYaml } from "@/lib/spec/yaml";
 import {
@@ -18,12 +19,14 @@ export function SaveProjectButton({ spec }: { spec: ResolvedProjectSpec | null }
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [needsPass, setNeedsPass] = useState(false);
 
   async function save() {
     if (!spec) return;
     setPending(true);
     setError(null);
     setMessage(null);
+    setNeedsPass(false);
     try {
       await createProject({
         name: spec.name,
@@ -39,7 +42,9 @@ export function SaveProjectButton({ spec }: { spec: ResolvedProjectSpec | null }
       });
       setMessage("Saved to Convex.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save the project.");
+      const code = accessErrorCode(cause);
+      setNeedsPass(code === "PAYMENT_REQUIRED" || code === "PROJECT_LIMIT_REACHED");
+      setError(accessErrorMessage(cause));
     } finally {
       setPending(false);
     }
@@ -60,6 +65,11 @@ export function SaveProjectButton({ spec }: { spec: ResolvedProjectSpec | null }
         </span>
       )}
       {error && <span className="text-xs text-destructive">{error}</span>}
+      {needsPass && (
+        <Link href="/pricing" className="text-xs text-primary underline">
+          Get the builder pass
+        </Link>
+      )}
     </div>
   );
 }

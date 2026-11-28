@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TEMPLATE_VERSION } from "@/lib/template";
 
 export const PROJECT_SPEC_SCHEMA_VERSION = 1;
 
@@ -76,8 +77,8 @@ export const projectSpecSchema = z
     templateVersion: z
       .string()
       .trim()
-      .regex(SEMVER_PATTERN, "templateVersion must look like 0.1.0.")
-      .default("0.1.0"),
+      .regex(SEMVER_PATTERN, `templateVersion must look like ${TEMPLATE_VERSION}.`)
+      .default(TEMPLATE_VERSION),
   })
   .superRefine((spec, ctx) => {
     const expectedAuth = spec.audience === "business" ? "clerk" : "convex-auth";

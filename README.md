@@ -1,6 +1,7 @@
 # New SaaS (`new-saas-com`)
 
-Production domain: **new-saas.com**
+Production domain: **new-saas.appsai.eu** (Dokploy, Cloudflare DNS on
+`appsai.eu`; self-hosted Convex).
 
 A webapp tool that turns a small, validated `project.yaml` spec into a
 reproducible SaaS project base — then, later, provisions the infrastructure
@@ -9,6 +10,20 @@ reproducible SaaS project base — then, later, provisions the infrastructure
 The tool dogfoods the stack it generates:
 Next.js App Router + Convex + Tailwind/shadcn (tweakcn theme) + Convex Auth v2
 + Stripe defaults.
+
+## Local generation (v1 CLI seed)
+
+`scripts/generate.mts` renders a spec into files on disk using the same
+deterministic renderer as the webapp — no auth, no billing, maintainer use:
+
+```bash
+npx tsx scripts/generate.mts --spec path/to/project.yaml --out path/to/repo \
+  [--dry-run] [--json] [--force] [--skip README.md]
+```
+
+Existing files are kept unless `--force`; use `--skip` for curated files
+(e.g. a hand-written README). The first customer of the CLI seed was
+`hub-appsai-eu` (the studio control center).
 
 ## Status — v0 bootstrap
 
@@ -22,6 +37,10 @@ Done:
 - Intake form → live `project.yaml` → zod validation → resolved `ProjectPlan`.
 - Deterministic ZIP renderer for `structure: simple` using `templates/v0/`, with
   a generated `template.lock` checksum.
+- Template v0.1.1: multi-stage `Dockerfile` (Next.js standalone output), a
+  verified self-hosted Convex compose stack, and generated `SETUP.md`/
+  `.env.example` that separate build/runtime container env from Convex
+  deployment env.
 - Demo modes (`npm run dev` with an empty env file), `/setup`, fixtures, and a
   production guard that rejects demo mode.
 - Stubbed infrastructure plan (no external API calls).
@@ -30,8 +49,9 @@ Deferred and explicit:
 
 - `structure: complex` resolves in the plan but does not render in v0.
 - Clerk/B2B auth resolves in the plan but is not in the v0 template.
-- Stripe Checkout/webhooks are not wired; the pricing page renders with
-  checkout disabled.
+- Stripe Checkout is wired for the one-time builder pass; the session is
+  verified on return. Webhooks, the Customer Portal, and subscriptions are not
+  wired.
 - Cloudflare/Dokploy/Convex provisioning is plan-only.
 
 See [SETUP.md](SETUP.md) and [docs/05-v0-bootstrap.md](docs/05-v0-bootstrap.md).
@@ -75,5 +95,6 @@ schema lives in one module: `src/lib/spec/schema.ts`.
 - [docs/03-infra.md](docs/03-infra.md) — Dokploy / Cloudflare / Convex / Dynadot defaults and agent scope
 - [docs/04-conventions.md](docs/04-conventions.md) — styling, auth selection, payments, code conventions
 - [docs/05-v0-bootstrap.md](docs/05-v0-bootstrap.md) — what shipped, what is stubbed, decisions to review
+- [docs/06-new-user-flow.md](docs/06-new-user-flow.md) — post-payment widget-to-project flow, gaps, and recommendations
 - [docs/reference/convex-auth-v2.md](docs/reference/convex-auth-v2.md) — Convex Auth v2 reference
 - [docs/reference/theme/](docs/reference/theme/) — the exact tweakcn theme files to start from

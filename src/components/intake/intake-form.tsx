@@ -214,6 +214,7 @@ export function IntakeForm() {
   const [tab, setTab] = useState<"yaml" | "plan">("plan");
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [needsPass, setNeedsPass] = useState(false);
 
   const validation = useMemo(() => safeParseProjectSpec(spec), [spec]);
   const issues = validation.success ? [] : validation.issues;
@@ -258,6 +259,7 @@ export function IntakeForm() {
     if (!validation.success) return;
     setDownloading(true);
     setDownloadError(null);
+    setNeedsPass(false);
     try {
       const response = await fetch("/api/scaffold", {
         method: "POST",
@@ -268,6 +270,7 @@ export function IntakeForm() {
         const payload = (await response.json().catch(() => null)) as
           | { error?: string; message?: string; issues?: SpecIssue[] }
           | null;
+        if (response.status === 402) setNeedsPass(true);
         const detail = payload?.issues?.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
         throw new Error(payload?.message ?? detail ?? payload?.error ?? "Scaffold download failed.");
       }
@@ -607,6 +610,12 @@ export function IntakeForm() {
                 <p className="rounded-lg border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
                   {downloadError}
                 </p>
+              )}
+
+              {needsPass && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/pricing">Get the builder pass</Link>
+                </Button>
               )}
 
               <div className="flex flex-wrap items-center gap-2">

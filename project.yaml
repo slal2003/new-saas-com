@@ -9,7 +9,7 @@ backend:
 audience: individuals
 auth: convex-auth
 payments: stripe
-domain: new-saas.com
+domain: new-saas.appsai.eu
 deploy:
   provider: dokploy
   convex: self-hosted
@@ -22,4 +22,4 @@ features:
   blog: false
   email: resend
   analytics: posthog
-templateVersion: 0.1.0
+templateVersion: 0.1.1
