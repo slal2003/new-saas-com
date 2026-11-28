@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { TEMPLATE_VERSION } from "@/lib/template";
 
 export function SiteFooter() {
   return (
@@ -41,7 +42,7 @@ export function SiteFooter() {
       <div className="border-t border-border/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>© {new Date().getFullYear()} New SaaS. Built with the stack it generates.</span>
-          <span>Template v0.1.0 · deterministic by design</span>
+          <span>Template v{TEMPLATE_VERSION} · deterministic by design</span>
         </div>
       </div>
     </footer>

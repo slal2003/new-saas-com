@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+dist
+coverage
+.git
+.env
+.env.local
+.env.*
+!.env.example
+.convex
+*.tsbuildinfo
+.DS_Store

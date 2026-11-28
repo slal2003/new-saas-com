@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
+import { SpecStudio } from "@/components/landing/spec-studio";
 import { SiteFooter } from "@/components/site-footer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,60 +115,7 @@ export default function LandingPage() {
 
             <div className="relative">
               <div className="absolute -inset-4 -z-10 rounded-3xl bg-gradient-to-tr from-primary/20 via-transparent to-secondary/30 blur-2xl" />
-              <Card className="overflow-hidden border-border/80 shadow-xl">
-                <CardHeader className="flex-row items-center justify-between gap-3 border-b border-border/70 bg-muted/40 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                      <FileJson2 className="size-3.5" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-semibold">project.yaml</p>
-                      <p className="text-[10px] text-muted-foreground">validated · resolved · locked</p>
-                    </div>
-                  </div>
-                  <Badge variant="outline" className="gap-1 text-[10px] text-primary">
-                    <span className="size-1.5 animate-pulse rounded-full bg-primary" /> deterministic
-                  </Badge>
-                </CardHeader>
-                <CardContent className="space-y-3 p-4">
-                  <pre className="overflow-x-auto rounded-lg border border-border bg-background p-3 text-[11px] leading-relaxed text-muted-foreground">
-{`name: northstar-notes
-structure: simple
-frontend: next
-backend:
-  advanced: none
-  database: convex
-audience: individuals
-auth: convex-auth
-payments: stripe
-deploy:
-  provider: dokploy
-  convex: self-hosted
-features:
-  demo: true`}
-                  </pre>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    {[
-                      { label: "modules", value: "7" },
-                      { label: "env vars", value: "9" },
-                      { label: "infra steps", value: "6" },
-                    ].map((item) => (
-                      <div key={item.label} className="rounded-lg border border-border bg-background p-2">
-                        <p className="text-sm font-semibold">{item.value}</p>
-                        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                          {item.label}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck className="size-3.5 text-primary" /> Zod validated at every boundary
-                    </span>
-                    <span className="font-medium text-primary">template.lock</span>
-                  </div>
-                </CardContent>
-              </Card>
+              <SpecStudio />
             </div>
           </div>
         </section>

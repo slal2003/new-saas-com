@@ -8,6 +8,7 @@ import {
   safeParseProjectSpec,
 } from "@/lib/spec/schema";
 import { parseProjectYaml, toProjectYaml } from "@/lib/spec/yaml";
+import { TEMPLATE_VERSION } from "@/lib/template";
 
 describe("project spec schema", () => {
   it("accepts the tool's own project.yaml", async () => {
@@ -89,6 +90,6 @@ describe("project spec schema", () => {
     expect(parsed.frontend).toBe("next");
     expect(parsed.backend.advanced).toBe("none");
     expect(parsed.deploy.convex).toBe("self-hosted");
-    expect(parsed.templateVersion).toBe("0.1.0");
+    expect(parsed.templateVersion).toBe(TEMPLATE_VERSION);
   });
 });

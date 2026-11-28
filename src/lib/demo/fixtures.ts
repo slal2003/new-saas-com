@@ -1,3 +1,5 @@
+import { TEMPLATE_VERSION } from "@/lib/template";
+
 export type DemoUser = {
   id: string;
   name: string;
@@ -43,7 +45,7 @@ export const DEMO_PROJECTS: DemoProject[] = [
     slug: "northstar-notes",
     structure: "simple",
     auth: "convex-auth",
-    templateVersion: "0.1.0",
+    templateVersion: TEMPLATE_VERSION,
     status: "ready",
     updatedAt: "2026-11-14T09:20:00.000Z",
   },
@@ -53,7 +55,7 @@ export const DEMO_PROJECTS: DemoProject[] = [
     slug: "invoice-pocket",
     structure: "simple",
     auth: "convex-auth",
-    templateVersion: "0.1.0",
+    templateVersion: TEMPLATE_VERSION,
     status: "scaffolded",
     updatedAt: "2026-11-13T16:05:00.000Z",
   },
@@ -64,14 +66,14 @@ export const DEMO_SCAFFOLD_JOBS: DemoScaffoldJob[] = [
     id: "demo-job-1",
     projectName: "Northstar Notes",
     status: "ready",
-    templateVersion: "0.1.0",
+    templateVersion: TEMPLATE_VERSION,
     createdAt: "2026-11-14T09:19:00.000Z",
   },
   {
     id: "demo-job-2",
     projectName: "Invoice Pocket",
     status: "queued",
-    templateVersion: "0.1.0",
+    templateVersion: TEMPLATE_VERSION,
     createdAt: "2026-11-13T16:04:00.000Z",
   },
 ];

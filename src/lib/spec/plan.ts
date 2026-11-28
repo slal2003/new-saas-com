@@ -1,7 +1,7 @@
 import type { ResolvedProjectSpec } from "@/lib/spec/schema";
+import { TEMPLATE_ID, TEMPLATE_VERSION } from "@/lib/template";
 
-export const TEMPLATE_ID = "v0";
-export const TEMPLATE_VERSION = "0.1.0";
+export { TEMPLATE_ID, TEMPLATE_VERSION };
 
 export type TemplateModuleId =
   | "app-shell"
@@ -90,7 +90,8 @@ const BASE_ENV_VARS: PlanEnvVar[] = [
     name: "NEXT_PUBLIC_BILLING_MODE",
     visibility: "public",
     required: true,
-    description: "`stripe` for live billing, `demo` to disable checkout.",
+    description:
+      "`stripe` for live billing, `demo` for a mock checkout, `none` when payments are disabled.",
   },
 ];
 

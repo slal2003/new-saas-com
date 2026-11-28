@@ -96,6 +96,20 @@ export default defineSchema({
     .index("by_project", ["projectId"])
     .index("by_owner_status", ["ownerId", "status"]),
 
+  /** One-time access passes. A pass covers a fixed number of project builds. */
+  accessPasses: defineTable({
+    ownerId: v.id("users"),
+    kind: v.literal("builder-pass"),
+    priceCents: v.number(),
+    currency: v.string(),
+    projectLimit: v.number(),
+    projectsUsed: v.number(),
+    stripeSessionId: v.string(),
+    purchasedAt: v.number(),
+  })
+    .index("by_owner", ["ownerId"])
+    .index("by_session", ["stripeSessionId"]),
+
   /** Provider credentials are stored encrypted; only references leave the server. */
   integrations: defineTable({
     ownerId: v.id("users"),

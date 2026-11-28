@@ -1,6 +1,7 @@
 # v0 bootstrap — what shipped
 
-Production domain: `new-saas.com` (repo: `new-saas-com`).
+Production domain: `new-saas.appsai.eu` (repo: `new-saas-com`; the canonical
+domain moved off `new-saas.com`, which the owner does not control).
 
 ## Delivered
 
@@ -17,8 +18,8 @@ Production domain: `new-saas.com` (repo: `new-saas-com`).
 ### Convex
 
 - `convex/schema.ts`: `users`, `projects`, `specs`, `templates`, `scaffoldJobs`,
-  `integrations`, `provisionJobs`, `auditEvents` (the architecture also lists
-  `provisionJobs`; it is included).
+  `accessPasses`, `integrations`, `provisionJobs`, `auditEvents` (the
+  architecture also lists `provisionJobs`; it is included).
 - User-scoped queries/mutations and audit events.
 - Integrations store only encrypted references and return safe metadata.
 - Convex Auth v2 with username + password, no external auth service and no
@@ -36,6 +37,31 @@ Production domain: `new-saas.com` (repo: `new-saas-com`).
 - `template.lock` contains per-file SHA-256 hashes and a checksum. ZIP entries
   use a fixed timestamp, so the same spec + template yields the same bytes.
 
+```mermaid
+flowchart TD
+    form["Intake form / YAML editor"] --> route["POST /api/scaffold"]
+    route --> authGate{"auth.mode = real?"}
+    authGate -->|no| secrets["demo / unconfigured: gate skipped"]
+    authGate -->|yes| token["verify Convex auth token<br/>+ users.accessStatus"]
+    token -->|no session| e401["401 UNAUTHENTICATED"]
+    token -->|no unused slot| e402["402 PAYMENT_REQUIRED<br/>or PROJECT_LIMIT_REACHED"]
+    token -->|verification failed| e503["503 ACCESS_CHECK_FAILED"]
+    token -->|active pass| scan
+    secrets --> scan["findSecretLikeKeys(spec)"]
+    scan -->|secret-like key| e400a["400: reference env var names only"]
+    scan -->|clean| zod["safeParseProjectSpec (zod)"]
+    zod -->|invalid| e400b["400 + field issues"]
+    zod -->|valid| plan["resolveProjectPlan(spec)"]
+    plan --> renderable["assertRenderable(plan)<br/>complex is blocked in v0"]
+    renderable --> walk["walk templates/v0/base"]
+    walk --> include["include / exclude feature folders<br/>infra, blog, email, analytics"]
+    include --> substitute["fixed {{token}} substitution map"]
+    substitute --> emit["emit project.yaml, .env.example, SETUP.md"]
+    emit --> lock["template.lock: per-file SHA-256 + checksum"]
+    lock --> zip["buildScaffoldZip: fixed timestamp"]
+    zip --> bytes["200 application/zip<br/>same spec + template ⇒ same bytes"]
+```
+
 ### Demo and safety
 
 - Empty env in development → demo auth, fixtures, mock billing, persistent
@@ -46,10 +72,27 @@ Production domain: `new-saas.com` (repo: `new-saas-com`).
 - Secrets are rejected at the schema boundary by strict objects and a
   secret-like key scan; plans carry env var names only.
 
+```mermaid
+flowchart TD
+    boot["app boot: resolveCapabilities(process.env)"] --> flags{"explicit demo flag?<br/>AUTH_MODE=demo · DATA_MODE=fixtures ·<br/>BILLING_MODE=demo"}
+    flags -->|invalid value| invalid["throw: must be one of the allowed modes"]
+    flags -->|yes| prod{"NODE_ENV = production?"}
+    prod -->|yes| buildFail["throw: demo is not allowed in production<br/>npm run build fails"]
+    prod -->|no| demo["auth: demo · data: fixtures · billing: demo<br/>persistent banner via demoLabel()"]
+    flags -->|no| infer["infer each mode from env"]
+    infer --> configured{"Convex URL / Stripe key present?"}
+    configured -->|yes| real["auth: real · data: convex · billing: stripe"]
+    configured -->|"no (development)"| demo
+    configured -->|"no (production)"| unconfigured["unconfigured modes + missing[] entries"]
+    unconfigured --> setup["/setup lists the fix per setting, no crash"]
+    real --> guard["providers are never initialized<br/>when their capability is missing"]
+    demo --> guard
+```
+
 ## Verified
 
 - `npm run typecheck`
-- `npm run test` (26 tests)
+- `npm run test` (33 tests)
 - `npm run build` (Next 16.4.6, Turbopack)
 - `npm run dev` with no `.env.local`; all main routes return 200 and the browser
   confirms demo hydration/navigation.
@@ -60,9 +103,11 @@ Production domain: `new-saas.com` (repo: `new-saas-com`).
 
 - `structure: complex` is resolved but blocked from rendering in v0.
 - Clerk/B2B auth is resolved but not in the v0 template.
-- Stripe Checkout, Portal, webhooks, and plan gating: pricing page only.
+- Stripe Checkout and project gating are wired for the one-time builder pass.
+  Portal, webhooks, subscriptions, and tax handling are still deferred.
 - Provisioning jobs record plans and confirmations but execute nothing.
-  Cloudflare, Dokploy, Dynadot, Convex Cloud, and Stripe are never called.
+  Cloudflare, Dokploy, Dynadot, and Convex Cloud are never called. Stripe is
+  called only by the builder-pass checkout and claim actions.
 - Integration encryption helpers are not implemented; the schema and API surface
   are placeholders that never return secret material.
 

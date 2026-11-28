@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
 import { StatCard } from "@/components/stat-card";
+import { TEMPLATE_VERSION } from "@/lib/template";
 import { getCapabilities } from "@/lib/capabilities";
 import {
   DEMO_AUDIT_EVENTS,
@@ -98,7 +99,12 @@ function OverviewView({ data }: { data: OverviewData }) {
           icon={Blocks}
         />
         <StatCard label="Audit events" value={data.events.length} hint="Latest activity" icon={ScrollText} />
-        <StatCard label="Template" value="v0.1.0" hint="Pinned · deterministic" icon={ShieldCheck} />
+        <StatCard
+          label="Template"
+          value={`v${TEMPLATE_VERSION}`}
+          hint="Pinned · deterministic"
+          icon={ShieldCheck}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">

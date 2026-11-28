@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { Blocks, FolderKanban, Plus, SlidersHorizontal } from "lucide-react";
+import { Blocks, CheckCircle2, FolderKanban, Plus, SlidersHorizontal } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,19 @@ type ProjectRow = {
   updatedAt: number | string;
 };
 
-function ProjectsView({ projects, source }: { projects: ProjectRow[]; source: string }) {
+function ProjectsView({
+  projects,
+  source,
+  createdSlug = null,
+}: {
+  projects: ProjectRow[];
+  source: string;
+  createdSlug?: string | null;
+}) {
+  const createdProject = createdSlug
+    ? projects.find((project) => project.slug === createdSlug)
+    : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -46,6 +59,23 @@ function ProjectsView({ projects, source }: { projects: ProjectRow[]; source: st
         </div>
       </div>
 
+      {createdSlug && (
+        <div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium text-primary">
+              <CheckCircle2 className="size-4" /> Project created
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {createdProject?.name ?? createdSlug} is saved with its spec snapshot, template pin,
+              and one build slot used.
+            </p>
+          </div>
+          <Badge variant="outline" className="w-fit">
+            saved to Convex
+          </Badge>
+        </div>
+      )}
+
       {projects.length === 0 ? (
         <EmptyState
           icon={Blocks}
@@ -60,7 +90,10 @@ function ProjectsView({ projects, source }: { projects: ProjectRow[]; source: st
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {projects.map((project) => (
-            <Card key={project.id}>
+            <Card
+              key={project.id}
+              className={project.slug === createdSlug ? "border-primary/50" : undefined}
+            >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -120,12 +153,29 @@ function FixturesProjects() {
 
 function ConvexProjects() {
   const projects = useQuery(api.projects.list);
+  const [createdSlug, setCreatedSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const created = params.get("created");
+    if (!created) return;
+    setCreatedSlug(created);
+    params.delete("created");
+    const search = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+    );
+  }, []);
+
   if (projects === undefined) {
     return <p className="text-sm text-muted-foreground">Loading projects…</p>;
   }
   return (
     <ProjectsView
       source="convex"
+      createdSlug={createdSlug}
       projects={projects.map((project) => ({
         id: project._id,
         name: project.name,

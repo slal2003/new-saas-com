@@ -13,6 +13,15 @@ template.
 - Demo mode is explicit, visibly banner-marked, and rejected in production.
 - Validate inputs at boundaries.
 - Generated projects must pass `npm run verify`.
+- Convex function secrets are deployment env vars: declare them in
+  `convex/convex.config.ts` with `defineApp({ env: { ... } })` and set them with
+  `npx convex env set NAME value`. The action sandbox does not inherit container
+  env, so never read `process.env` inside Convex functions; use the generated
+  `env` binding.
+- Annotate explicit return types on Convex action handlers and helpers that call
+  `ctx.runMutation`/`ctx.runQuery`/`ctx.runAction`. `npx convex deploy`
+  typechecks stricter than `next build` and otherwise fails with TS7022/7023
+  (circular type inference).
 
 ## Conventions
 
