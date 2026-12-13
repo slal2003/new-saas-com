@@ -5,6 +5,7 @@ import {
   type ResolvedProjectSpec,
   type SpecIssue,
 } from "@/lib/spec/schema";
+import { isPresetWorkspace } from "@/lib/workspace/presets";
 
 export function toProjectYaml(spec: ResolvedProjectSpec): string {
   const ordered = {
@@ -32,7 +33,20 @@ export function toProjectYaml(spec: ResolvedProjectSpec): string {
       blog: spec.features.blog,
       email: spec.features.email,
       analytics: spec.features.analytics,
+      ai: {
+        provider: spec.features.ai.provider,
+        keys: spec.features.ai.keys,
+      },
     },
+    workspace: isPresetWorkspace(spec.workspace)
+      ? { preset: spec.workspace.preset }
+      : {
+          version: spec.workspace.version,
+          preset: spec.workspace.preset,
+          hierarchy: spec.workspace.hierarchy,
+          navigation: spec.workspace.navigation,
+          modules: spec.workspace.modules,
+        },
     templateVersion: spec.templateVersion,
   };
 

@@ -22,6 +22,18 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly SITE_URL?: string;
+  readonly STRIPE_SECRET_KEY?: string;
+  readonly STRIPE_WEBHOOK_SECRET?: string;
+  readonly RESEND_API_KEY?: string;
+  // {{#if:ai}}
+  readonly AI_PROVIDER?: string;
+  readonly AI_KEY_MODE?: string;
+  readonly OPENROUTER_API_KEY?: string;
+  readonly COMMANDCODE_API_KEY?: string;
+  readonly OPENROUTER_BASE_URL?: string;
+  readonly COMMANDCODE_BASE_URL?: string;
+  // {{/if:ai}}
 };
 
 export declare const query: QueryBuilder<DataModel, "public">;

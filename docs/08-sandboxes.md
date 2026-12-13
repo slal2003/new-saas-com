@@ -36,7 +36,7 @@ are destroyed per test.
    npx tsx scripts/generate.mts --spec sandbox.yaml --out <dir> --force
    ```
 
-   Use `payments: none`, `templateVersion: 0.1.1`, and the app host above as
+   Use `payments: none`, `templateVersion: 0.2.0`, and the app host above as
    `domain`.
 
 2. **Repo** (private, one per sandbox):

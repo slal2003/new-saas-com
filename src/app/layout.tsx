@@ -5,7 +5,10 @@ import { Providers } from "@/components/providers";
 import { getCapabilities } from "@/lib/capabilities";
 import "./globals.css";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://new-saas.appsai.eu";
+// Empty or whitespace-only values must fall back too: new URL("") throws
+// at module load ("Invalid URL" — observed when a generated .env.local
+// ships an empty NEXT_PUBLIC_APP_URL). ?? only catches null/undefined.
+const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://new-saas.appsai.eu";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),

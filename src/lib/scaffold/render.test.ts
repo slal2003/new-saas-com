@@ -17,6 +17,11 @@ describe("deterministic renderer", () => {
         "src/app/theme.css",
         "src/app/page.tsx",
         "convex/schema.ts",
+        "src/workspace/config.json",
+        "src/workspace/config.ts",
+        "src/workspace/resolve.ts",
+        "src/workspace/types.ts",
+        "src/components/scope/scope-shell.tsx",
         "Dockerfile",
         ".dockerignore",
         "infra/convex/docker-compose.yml",
@@ -58,6 +63,22 @@ describe("deterministic renderer", () => {
     expect(rendered.files[".env.example"]).not.toContain("STRIPE_SECRET_KEY=");
   });
 
+  it("quickstart works: .env.example ships a dev-safe app URL (cp → npm run dev)", async () => {
+    // The README quickstart is `cp .env.example .env.local; npm run dev`
+    // with the promise that an empty .env.local runs in demo mode. An
+    // empty NEXT_PUBLIC_APP_URL breaks that promise: `new URL("")`
+    // throws "Invalid URL" at module load (observed 2026-12-09 on
+    // filmcaption-com). The example must carry the localhost default.
+    const rendered = await renderScaffold(DEMO_PROJECT_SPEC);
+
+    expect(rendered.files[".env.example"]).toContain(
+      "NEXT_PUBLIC_APP_URL=http://localhost:3000",
+    );
+    expect(rendered.files[".env.example"]).not.toMatch(/^NEXT_PUBLIC_APP_URL=$/m);
+    // Secrets stay blank — only dev-safe vars carry defaults.
+    expect(rendered.files[".env.example"]).toMatch(/^NEXT_PUBLIC_CONVEX_URL=$/m);
+  });
+
   it("documents the verified self-hosted Convex topology", async () => {
     const rendered = await renderScaffold(DEMO_PROJECT_SPEC);
     const compose = rendered.files["infra/convex/docker-compose.yml"];
@@ -87,6 +108,44 @@ describe("deterministic renderer", () => {
     expect(second.lock).toEqual(first.lock);
   });
 
+  it("emits the resolved workspace config and keeps the preset in YAML", async () => {
+    const rendered = await renderScaffold(DEMO_PROJECT_SPEC);
+    const config = JSON.parse(rendered.files["src/workspace/config.json"]);
+
+    expect(config.preset).toBe("minimal");
+    expect(config.hierarchy.map((layer: { key: string }) => layer.key)).toEqual([
+      "organization",
+      "workspace",
+    ]);
+    expect(rendered.files["project.yaml"]).toContain("workspace:");
+    expect(rendered.files["project.yaml"]).toContain("preset: minimal");
+    expect(rendered.files["src/components/dashboard-shell.tsx"]).toContain(
+      "resolveWorkspace(workspaceConfig)",
+    );
+  });
+
+  it("renders a content-studio hierarchy with a derived container", async () => {
+    const spec = normalizeProjectSpec({
+      name: "content-studio",
+      description: "A content studio with projects and sites.",
+      workspace: { preset: "content-studio" },
+    });
+    const rendered = await renderScaffold(spec);
+    const config = JSON.parse(rendered.files["src/workspace/config.json"]);
+
+    expect(config.hierarchy.map((layer: { key: string }) => layer.key)).toEqual([
+      "organization",
+      "project",
+      "site",
+    ]);
+    expect(config.hierarchy[1].path).toBe("derived");
+    expect(config.hierarchy[2].route).toBe("sites");
+    expect(config.modules.some((module: { key: string }) => module.key === "content")).toBe(
+      true,
+    );
+    expect(rendered.files["project.yaml"]).toContain("preset: content-studio");
+  });
+
   it("omits infra when Convex Cloud is selected", async () => {
     const cloud = normalizeProjectSpec({
       name: "cloud-app",
@@ -102,6 +161,47 @@ describe("deterministic renderer", () => {
     expect(Object.keys(rendered.files).some((path) => path.startsWith("infra/convex/"))).toBe(
       false,
     );
+  });
+
+  it("includes the AI module and its generated-api hook only when enabled", async () => {
+    const withAi = normalizeProjectSpec({
+      name: "customer-ai",
+      description: "Customers bring their own OpenRouter key.",
+      features: { ai: { provider: "openrouter", keys: "byok" } },
+    });
+    const rendered = await renderScaffold(withAi);
+
+    expect(Object.keys(rendered.files)).toEqual(
+      expect.arrayContaining([
+        "convex/ai.ts",
+        "src/features/ai/README.md",
+        "src/features/ai/settings-card.tsx",
+        "src/features/ai/use-ai.ts",
+        "src/app/dashboard/settings/page.tsx",
+      ]),
+    );
+    expect(rendered.files["convex/_generated/api.d.ts"]).toContain(
+      'import type * as ai from "../ai.js"',
+    );
+    expect(rendered.files["src/components/dashboard-shell.tsx"]).toContain("AI settings");
+    expect(rendered.files[".env.example"]).toContain("AI_PROVIDER=");
+    expect(rendered.files[".env.example"]).toContain("OPENROUTER_BASE_URL=");
+    expect(rendered.files[".env.example"]).not.toContain("OPENROUTER_API_KEY=");
+    expect(rendered.files["SETUP.md"]).toContain("## 3b. AI provider");
+    expect(rendered.files["SETUP.md"]).toContain("per-user BYOK keys");
+  });
+
+  it("omits AI files, imports, and nav when the module is off", async () => {
+    const rendered = await renderScaffold(DEMO_PROJECT_SPEC);
+
+    expect(Object.keys(rendered.files)).not.toContain("convex/ai.ts");
+    expect(rendered.files["convex/_generated/api.d.ts"]).not.toContain('as ai from');
+    expect(rendered.files["src/components/dashboard-shell.tsx"]).not.toContain("AI settings");
+    expect(rendered.files["src/components/dashboard-shell.tsx"]).not.toContain("KeyRound");
+    expect(rendered.files["SETUP.md"]).not.toContain("## 3b. AI provider");
+    for (const [path, content] of Object.entries(rendered.files)) {
+      expect(content, path).not.toMatch(/\{\{#if:/);
+    }
   });
 
   it("rejects secret-like keys", async () => {

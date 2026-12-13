@@ -244,6 +244,21 @@ export function IntakeForm() {
     apply({ ...spec, audience, auth: deriveAuth(audience) });
   }
 
+  function changeAiProvider(provider: ProjectSpec["features"]["ai"]["provider"]) {
+    // Policy defaults: OpenRouter is the customer BYOK path; Moat is the
+    // owner path with a deployment key. The key source stays editable.
+    const keys: ProjectSpec["features"]["ai"]["keys"] =
+      provider === "moat" ? "server" : "byok";
+    apply({ ...spec, features: { ...spec.features, ai: { provider, keys } } });
+  }
+
+  function changeAiKeys(keys: ProjectSpec["features"]["ai"]["keys"]) {
+    apply({
+      ...spec,
+      features: { ...spec.features, ai: { ...spec.features.ai, keys } },
+    });
+  }
+
   function changeYaml(value: string) {
     setYamlDraft(value);
     const result = parseProjectYaml(value);
@@ -531,6 +546,56 @@ export function IntakeForm() {
                     ]}
                   />
                 </Field>
+              </div>
+
+              <div className="space-y-3 rounded-lg border border-border p-3">
+                <div>
+                  <p className="text-sm font-medium">AI module (optional)</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Customers bring their own OpenRouter key (BYOK). The owner runs CommandCode
+                    Moat on a deployment key. Both are OpenAI-compatible; no key is ever written
+                    to the spec.
+                  </p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="AI provider"
+                    htmlFor="ai-provider"
+                    error={issueFor("features.ai.provider")}
+                  >
+                    <Select
+                      id="ai-provider"
+                      value={spec.features.ai.provider}
+                      onChange={(value) =>
+                        changeAiProvider(value as ProjectSpec["features"]["ai"]["provider"])
+                      }
+                      options={[
+                        { value: "none", label: "none" },
+                        { value: "openrouter", label: "OpenRouter — customers" },
+                        { value: "moat", label: "CommandCode Moat — owner" },
+                      ]}
+                    />
+                  </Field>
+                  <Field
+                    label="Key source"
+                    htmlFor="ai-keys"
+                    hint="BYOK keeps the key in the user's browser and sends it per request."
+                    error={issueFor("features.ai.keys")}
+                  >
+                    <Select
+                      id="ai-keys"
+                      value={spec.features.ai.keys}
+                      disabled={spec.features.ai.provider === "none"}
+                      onChange={(value) =>
+                        changeAiKeys(value as ProjectSpec["features"]["ai"]["keys"])
+                      }
+                      options={[
+                        { value: "byok", label: "BYOK — per user" },
+                        { value: "server", label: "server — deployment key" },
+                      ]}
+                    />
+                  </Field>
+                </div>
               </div>
             </div>
 

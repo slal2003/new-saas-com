@@ -32,6 +32,10 @@ projects, not used by this tool.
 - `project.yaml` is parsed and validated with a shared zod schema.
 - A resolver turns the spec into a `ProjectPlan` (structure, features, files,
   env vars, infra steps).
+- Opt-in features are declared once in `src/lib/spec/modules.ts` (gated path
+  prefixes, plan modules, env vars, warnings). The schema, YAML serializer,
+  plan, renderer, and intake form all read that registry; always-shipped files
+  reference optional modules through `// {{#if:<module>}}` blocks.
 - Templates are versioned and stored in this repo under `templates/<version>/`.
 - The renderer is deterministic: template files + variable substitution +
   module composition + a generated `template.lock`.

@@ -81,6 +81,41 @@ describe("project spec schema", () => {
     }
   });
 
+  it("defaults AI off and validates the provider/key combination", () => {
+    const defaults = normalizeProjectSpec({
+      name: "no-ai",
+      description: "A project that does not use an AI provider.",
+    });
+    expect(defaults.features.ai).toEqual({ provider: "none", keys: "byok" });
+
+    const contradiction = safeParseProjectSpec({
+      name: "bad-ai",
+      description: "A project with a server key but no provider.",
+      features: { ai: { provider: "none", keys: "server" } },
+    });
+    expect(contradiction.success).toBe(false);
+    expect(contradiction.issues.map((issue) => issue.path)).toContain("features.ai.keys");
+  });
+
+  it("round-trips both AI key modes through YAML", () => {
+    const customers = normalizeProjectSpec({
+      name: "customer-ai",
+      description: "Customers bring their own OpenRouter key.",
+      features: { ai: { provider: "openrouter", keys: "byok" } },
+    });
+    const owner = normalizeProjectSpec({
+      name: "owner-ai",
+      description: "The owner runs on a Moat deployment key.",
+      features: { ai: { provider: "moat", keys: "server" } },
+    });
+
+    for (const spec of [customers, owner]) {
+      const parsed = parseProjectYaml(toProjectYaml(spec));
+      expect(parsed.success).toBe(true);
+      if (parsed.success) expect(parsed.data.features.ai).toEqual(spec.features.ai);
+    }
+  });
+
   it("exposes defaults for every required field", () => {
     const parsed = projectSpecSchema.parse({
       name: "defaults",
@@ -90,6 +125,32 @@ describe("project spec schema", () => {
     expect(parsed.frontend).toBe("next");
     expect(parsed.backend.advanced).toBe("none");
     expect(parsed.deploy.convex).toBe("self-hosted");
+    expect(parsed.workspace.preset).toBe("minimal");
     expect(parsed.templateVersion).toBe(TEMPLATE_VERSION);
+  });
+
+  it("expands the default workspace to the minimal preset", () => {
+    const spec = normalizeProjectSpec({
+      name: "workspace-default",
+      description: "A project that does not configure its workspace.",
+    });
+    expect(spec.workspace.preset).toBe("minimal");
+    expect(spec.workspace.hierarchy.map((layer) => layer.key)).toEqual([
+      "organization",
+      "workspace",
+    ]);
+  });
+
+  it("round-trips a non-default workspace through YAML", () => {
+    const spec = normalizeProjectSpec({
+      name: "content-studio",
+      description: "A content studio with projects and sites.",
+      workspace: { preset: "content-studio" },
+    });
+    const parsed = parseProjectYaml(toProjectYaml(spec));
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.workspace).toEqual(spec.workspace);
+    }
   });
 });

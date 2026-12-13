@@ -17,6 +17,16 @@ const app = defineApp({
     STRIPE_SECRET_KEY: v.optional(v.string()),
     STRIPE_WEBHOOK_SECRET: v.optional(v.string()),
     RESEND_API_KEY: v.optional(v.string()),
+    // {{#if:ai}}
+    // AI (opt-in). `openrouter` + `byok` for customers; `moat` + `server`
+    // for the owner. Set with `npx convex env set NAME value`.
+    AI_PROVIDER: v.optional(v.string()),
+    AI_KEY_MODE: v.optional(v.string()),
+    OPENROUTER_API_KEY: v.optional(v.string()),
+    COMMANDCODE_API_KEY: v.optional(v.string()),
+    OPENROUTER_BASE_URL: v.optional(v.string()),
+    COMMANDCODE_BASE_URL: v.optional(v.string()),
+    // {{/if:ai}}
   },
 });
 app.use(auth);

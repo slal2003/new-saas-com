@@ -78,7 +78,15 @@ styling:
   theme: tweakcn
 features:
   demo: true            # boot without auth/payments via demo modes
+  ai:                   # opt-in OpenAI-compatible module
+    provider: none | openrouter | moat
+    keys: byok | server # byok = per-user browser key; server = deployment key
 ```
+
+AI policy: customers use `openrouter` + `byok`; the owner uses `moat` +
+`server`. Moat's `/inference/v1` requires a Moat membership; use
+`COMMANDCODE_BASE_URL=https://api.commandcode.ai/provider/v1` for any Command
+Code API key.
 
 Existing fields: `name`, `audience`, `auth`, `payments`, `domain`, `features`,
 `templateVersion`.

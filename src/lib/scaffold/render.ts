@@ -15,6 +15,10 @@ import {
   TEMPLATE_VERSION,
   type ProjectPlan,
 } from "@/lib/spec/plan";
+import {
+  enabledFeatureModules,
+  isModulePathIncluded,
+} from "@/lib/spec/modules";
 
 const BINARY_EXTENSIONS = new Set([
   ".png",
@@ -60,14 +64,7 @@ function isIncluded(relPath: string, spec: ResolvedProjectSpec): boolean {
   if (relPath.startsWith("infra/convex/") && spec.deploy.convex !== "self-hosted") {
     return false;
   }
-  if (relPath.startsWith("src/features/blog/") && !spec.features.blog) return false;
-  if (relPath.startsWith("src/features/email/") && spec.features.email === "none") {
-    return false;
-  }
-  if (relPath.startsWith("src/features/analytics/") && spec.features.analytics === "none") {
-    return false;
-  }
-  return true;
+  return isModulePathIncluded(relPath, spec);
 }
 
 async function walk(root: string, current = root): Promise<string[]> {
@@ -108,10 +105,53 @@ function substitutions(spec: ResolvedProjectSpec, slug: string): Record<string, 
     "{{spec.features.blog}}": String(spec.features.blog),
     "{{spec.features.email}}": spec.features.email,
     "{{spec.features.analytics}}": spec.features.analytics,
+    "{{spec.features.ai.provider}}": spec.features.ai.provider,
+    "{{spec.features.ai.keys}}": spec.features.ai.keys,
     "{{spec.templateVersion}}": spec.templateVersion,
     "{{generatedBy}}": `new-saas ${TEMPLATE_ID} ${TEMPLATE_VERSION}`,
     "{{generatedAt}}": GENERATED_AT,
   };
+}
+
+/**
+ * Drops lines guarded by `// {{#if:<moduleId>}}` … `// {{/if:<moduleId>}}`
+ * when the module is disabled. Needed for always-shipped files (generated
+ * stubs, nav bars) that reference opt-in modules without being gated
+ * themselves.
+ */
+function applyConditionals(
+  content: string,
+  enabled: Set<string>,
+  path: string,
+): string {
+  const lines = content.split("\n");
+  const output: string[] = [];
+  const stack: { id: string; enabled: boolean }[] = [];
+
+  for (const line of lines) {
+    const open = line.match(/^\s*\/\/ \{\{#if:([\w.]+)\}\}\s*$/);
+    if (open) {
+      stack.push({ id: open[1], enabled: enabled.has(open[1]) });
+      continue;
+    }
+
+    const close = line.match(/^\s*\/\/ \{\{\/if:([\w.]+)\}\}\s*$/);
+    if (close) {
+      const current = stack.pop();
+      if (!current || current.id !== close[1]) {
+        throw new Error(`Unbalanced conditional in ${path}: ${line.trim()}`);
+      }
+      continue;
+    }
+
+    if (stack.every((entry) => entry.enabled)) output.push(line);
+  }
+
+  if (stack.length > 0) {
+    throw new Error(`Unclosed conditional in ${path}: ${stack[stack.length - 1].id}`);
+  }
+
+  return output.join("\n");
 }
 
 function substitute(content: string, values: Record<string, string>, path: string): string {
@@ -146,7 +186,12 @@ function buildEnvExample(plan: ProjectPlan): string {
     const billingNone =
       envVar.name === "NEXT_PUBLIC_BILLING_MODE" && plan.payments === "none";
     lines.push(`# ${envVar.description}`);
-    lines.push(`${envVar.name}=${billingNone ? "none" : ""}`);
+    if (envVar.default !== undefined) {
+      lines.push(`# Dev-safe default below — set the production value at deploy.`);
+      lines.push(`${envVar.name}=${billingNone ? "none" : envVar.default}`);
+    } else {
+      lines.push(`${envVar.name}=${billingNone ? "none" : ""}`);
+    }
     lines.push("");
   }
   return lines.join("\n");
@@ -169,6 +214,39 @@ function buildSetupDoc(plan: ProjectPlan, spec: ResolvedProjectSpec): string {
 
   const billingValue = plan.payments === "none" ? "none" : "stripe";
   const appUrl = spec.domain ? `https://${spec.domain}` : "https://<domain>";
+
+  const ai = spec.features.ai;
+  const aiSection =
+    ai.provider === "none"
+      ? ""
+      : `## 3b. AI provider
+
+This project uses **${ai.provider}** with **${ai.keys === "server" ? "a Convex deployment key" : "per-user BYOK keys"}**.
+
+Customers: \`openrouter\` + \`byok\`. Owner: \`moat\` + \`server\`.
+
+\`\`\`bash
+npx convex env set AI_PROVIDER ${ai.provider}
+npx convex env set AI_KEY_MODE ${ai.keys}
+${
+  ai.keys === "server"
+    ? ai.provider === "moat"
+      ? "npx convex env set COMMANDCODE_API_KEY <your key>"
+      : "npx convex env set OPENROUTER_API_KEY <your key>"
+    : "# BYOK: each user sets their own key at /dashboard/settings"
+}
+\`\`\`
+
+${
+  ai.provider === "moat"
+    ? "Moat's `https://api.commandcode.ai/inference/v1` requires a Moat membership. If you only have a Command Code API key, set `COMMANDCODE_BASE_URL=https://api.commandcode.ai/provider/v1` instead."
+    : "OpenRouter: keys are created at https://openrouter.ai/keys. The model list endpoint is public; the proxy sends the user's key per request."
+}
+
+No key is written to \`project.yaml\`, the client bundle, or logs.
+
+`;
+
 
   return `# ${spec.name} — setup
 
@@ -255,7 +333,7 @@ import { env } from "./_generated/server";
 Never read \`process.env\` inside Convex functions. The spec never contains
 secret values; reference env var names only.
 
-## 4. Deploy
+${aiSection}## 4. Deploy
 
 The base ships a multi-stage \`Dockerfile\` (Next.js standalone output). When
 \`deploy.convex: self-hosted\`, also apply \`infra/convex/docker-compose.yml\` — see
@@ -329,6 +407,9 @@ export async function renderScaffold(input: unknown): Promise<RenderedScaffold> 
 
   const templateRoot = join(process.cwd(), "templates", "v0", "base");
   const values = substitutions(spec, plan.slug);
+  const enabledModules = new Set(
+    enabledFeatureModules(spec).map((feature) => feature.id),
+  );
   const templateFiles = await walk(templateRoot);
   const files: Record<string, string> = {};
 
@@ -339,12 +420,17 @@ export async function renderScaffold(input: unknown): Promise<RenderedScaffold> 
       throw new Error(`Template file ${relPath} is binary; v0 templates must be text.`);
     }
     const raw = await readFile(/* turbopackIgnore: true */ join(templateRoot, relPath), "utf8");
-    files[relPath] = substitute(raw, values, relPath);
+    files[relPath] = substitute(
+      applyConditionals(raw, enabledModules, relPath),
+      values,
+      relPath,
+    );
   }
 
   files["project.yaml"] = toProjectYaml(spec);
   files[".env.example"] = buildEnvExample(plan);
   files["SETUP.md"] = buildSetupDoc(plan, spec);
+  files["src/workspace/config.json"] = `${JSON.stringify(spec.workspace, null, 2)}\n`;
 
   const lock = buildLock(spec, files);
   files["template.lock"] = `${JSON.stringify(lock, null, 2)}\n`;
