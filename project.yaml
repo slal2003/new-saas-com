@@ -22,4 +22,4 @@ features:
   blog: false
   email: resend
   analytics: posthog
-templateVersion: 0.1.1
+templateVersion: 0.2.0

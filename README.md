@@ -37,10 +37,11 @@ Done:
 - Intake form → live `project.yaml` → zod validation → resolved `ProjectPlan`.
 - Deterministic ZIP renderer for `structure: simple` using `templates/v0/`, with
   a generated `template.lock` checksum.
-- Template v0.1.1: multi-stage `Dockerfile` (Next.js standalone output), a
-  verified self-hosted Convex compose stack, and generated `SETUP.md`/
-  `.env.example` that separate build/runtime container env from Convex
-  deployment env.
+- Template v0.2.0: a feature-module registry, an opt-in OpenAI-compatible AI
+  module (OpenRouter BYOK for customers, CommandCode Moat for the owner), a
+  multi-stage `Dockerfile` (Next.js standalone output), a verified self-hosted
+  Convex compose stack, and generated `SETUP.md`/`.env.example` that separate
+  build/runtime container env from Convex deployment env.
 - Demo modes (`npm run dev` with an empty env file), `/setup`, fixtures, and a
   production guard that rejects demo mode.
 - Stubbed infrastructure plan (no external API calls).

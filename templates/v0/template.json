@@ -1,6 +1,6 @@
 {
   "templateId": "v0",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "structure": "simple",
   "schemaVersion": 1,
   "description": "Generic Next.js App Router + Convex + Convex Auth v2 base extracted from compliance-2.",

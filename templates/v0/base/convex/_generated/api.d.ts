@@ -6,10 +6,15 @@
  * @module
  */
 
+// {{#if:ai}}
+import type * as ai from "../ai.js";
+// {{/if:ai}}
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_scope from "../lib/scope.js";
 import type * as notes from "../notes.js";
+import type * as spaces from "../spaces.js";
 import type * as users from "../users.js";
 
 import type {
@@ -22,10 +27,15 @@ import type { ComponentApi as AuthPasswordApi } from "@convex-dev/auth/component
 import type { ComponentApi as AuthUsernameApi } from "@convex-dev/auth/components/username/_generated/component.js";
 
 declare const fullApi: ApiFromModules<{
+  // {{#if:ai}}
+  ai: typeof ai;
+  // {{/if:ai}}
   auth: typeof auth;
   http: typeof http;
   "lib/auth": typeof lib_auth;
+  "lib/scope": typeof lib_scope;
   notes: typeof notes;
+  spaces: typeof spaces;
   users: typeof users;
 }>;
 

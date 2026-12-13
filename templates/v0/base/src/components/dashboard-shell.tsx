@@ -5,10 +5,18 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import {
-  LayoutDashboard,
-  LogOut,
-  Settings,
+  Activity,
   Blocks,
+  FolderKanban,
+  Globe,
+  LayoutDashboard,
+  Library,
+  LogOut,
+  Plug,
+  Settings,
+  // {{#if:ai}}
+  KeyRound,
+  // {{/if:ai}}
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -16,12 +24,43 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppAuth } from "@/lib/auth/app-auth";
 import { getCapabilities } from "@/lib/capabilities";
+import { workspaceConfig } from "@/workspace/config";
+import { resolveWorkspace } from "@/workspace/resolve";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+const WORKSPACE_PLAN = resolveWorkspace(workspaceConfig);
+
+const NAV_ICONS: Record<string, typeof LayoutDashboard> = {
+  home: LayoutDashboard,
+  workspaces: FolderKanban,
+  projects: FolderKanban,
+  sites: Globe,
+  content: Library,
+  integrations: Plug,
+  activity: Activity,
+  settings: Settings,
+};
+
+const RAW_NAV_ITEMS = [
+  ...WORKSPACE_PLAN.nav
+    .flatMap((group) => group.items)
+    .filter((item) => !item.route.includes(":"))
+    .map((item) => ({
+      href: item.route,
+      label: item.label,
+      icon: NAV_ICONS[item.key] ?? Blocks,
+    })),
   { href: "/setup", label: "Setup", icon: Settings },
+  // {{#if:ai}}
+  { href: "/dashboard/settings", label: "AI settings", icon: KeyRound },
+  // {{/if:ai}}
 ];
+
+/** Later entries win, so a duplicate route keeps the last label. */
+const NAV_ITEMS = RAW_NAV_ITEMS.filter(
+  (item, index, all) =>
+    all.findLastIndex((candidate) => candidate.href === item.href) === index,
+);
 
 function NavLinks({ pathname, mobile = false }: { pathname: string; mobile?: boolean }) {
   return (

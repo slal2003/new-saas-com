@@ -22,6 +22,10 @@ template.
   `ctx.runMutation`/`ctx.runQuery`/`ctx.runAction`. `npx convex deploy`
   typechecks stricter than `next build` and otherwise fails with TS7022/7023
   (circular type inference).
+- Opt-in modules (for example `features.ai`) live in `src/features/<module>/`
+  plus `convex/<module>.ts`. Provider/model/key-mode configuration belongs in
+  Convex deployment env, never in `project.yaml`, the client bundle, or logs.
+  BYOK keys stay in the browser and are sent per request.
 
 ## Conventions
 

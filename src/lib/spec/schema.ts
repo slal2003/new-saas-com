@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { TEMPLATE_VERSION } from "@/lib/template";
+import {
+  normalizeWorkspace,
+  safeNormalizeWorkspace,
+  workspaceInputSchema,
+} from "@/lib/workspace/schema";
+import type { WorkspaceConfig } from "@/lib/workspace/types";
 
 export const PROJECT_SPEC_SCHEMA_VERSION = 1;
 
@@ -39,14 +45,26 @@ const stylingSchema = z
   })
   .default({ theme: "tweakcn" });
 
+const aiSchema = z
+  .strictObject({
+    /**
+     * Customers use OpenRouter with their own key. The owner runs on
+     * CommandCode Moat with a deployment key. Both are OpenAI-compatible.
+     */
+    provider: z.enum(["none", "openrouter", "moat"]).default("none"),
+    keys: z.enum(["byok", "server"]).default("byok"),
+  })
+  .default({ provider: "none", keys: "byok" });
+
 const featuresSchema = z
   .strictObject({
     demo: z.boolean().default(true),
     blog: z.boolean().default(false),
     email: z.enum(["resend", "none"]).default("none"),
     analytics: z.enum(["posthog", "none"]).default("none"),
+    ai: aiSchema,
   })
-  .default({ demo: true, blog: false, email: "none", analytics: "none" });
+  .default({ demo: true, blog: false, email: "none", analytics: "none", ai: { provider: "none", keys: "byok" } });
 
 export const projectSpecSchema = z
   .strictObject({
@@ -74,6 +92,7 @@ export const projectSpecSchema = z
     deploy: deploySchema,
     styling: stylingSchema,
     features: featuresSchema,
+    workspace: workspaceInputSchema,
     templateVersion: z
       .string()
       .trim()
@@ -110,12 +129,20 @@ export const projectSpecSchema = z
         message: "Declare the advanced backend's database (sqlite or postgres).",
       });
     }
+    if (spec.features.ai.provider === "none" && spec.features.ai.keys === "server") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["features", "ai", "keys"],
+        message: "Choose an AI provider before selecting a server-side key.",
+      });
+    }
   });
 
 export type ProjectSpec = z.infer<typeof projectSpecSchema>;
 export type ProjectSpecInput = z.input<typeof projectSpecSchema>;
-export type ResolvedProjectSpec = Omit<ProjectSpec, "auth"> & {
+export type ResolvedProjectSpec = Omit<ProjectSpec, "auth" | "workspace"> & {
   auth: z.infer<typeof authProviderSchema>;
+  workspace: WorkspaceConfig;
 };
 export type SpecIssue = { path: string; message: string };
 
@@ -125,7 +152,11 @@ export function deriveAuth(audience: ProjectSpec["audience"]) {
 
 export function normalizeProjectSpec(input: unknown): ResolvedProjectSpec {
   const parsed = projectSpecSchema.parse(input);
-  return { ...parsed, auth: parsed.auth ?? deriveAuth(parsed.audience) };
+  return {
+    ...parsed,
+    auth: parsed.auth ?? deriveAuth(parsed.audience),
+    workspace: normalizeWorkspace(parsed.workspace),
+  };
 }
 
 export function formatSpecIssues(error: z.ZodError): SpecIssue[] {
@@ -144,9 +175,17 @@ export function safeParseProjectSpec(
   if (!result.success) {
     return { success: false, data: null, issues: formatSpecIssues(result.error) };
   }
+  const workspace = safeNormalizeWorkspace(result.data.workspace);
+  if (!workspace.success) {
+    return { success: false, data: null, issues: workspace.issues };
+  }
   return {
     success: true,
-    data: { ...result.data, auth: result.data.auth ?? deriveAuth(result.data.audience) },
+    data: {
+      ...result.data,
+      auth: result.data.auth ?? deriveAuth(result.data.audience),
+      workspace: workspace.data,
+    },
     issues: [],
   };
 }

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { Blocks, CheckCircle2, FolderKanban, Plus, SlidersHorizontal } from "lucide-react";
+import { Blocks, CheckCircle2, Download, FolderKanban, Loader2, Plus, SlidersHorizontal } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +25,55 @@ type ProjectRow = {
   templateVersion: string;
   updatedAt: number | string;
 };
+
+function DownloadScaffoldButton({ projectId, slug }: { projectId: string; slug: string }) {
+  const specDoc = useQuery(api.specs.latestForProject, {
+    projectId: projectId as Id<"projects">,
+  });
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function download() {
+    if (!specDoc?.spec) return;
+    setDownloading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/scaffold", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ spec: specDoc.spec }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
+        throw new Error(payload?.message ?? payload?.error ?? "Scaffold download failed.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${slug || "project"}-v0.zip`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Scaffold download failed.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  const disabled = downloading || !specDoc?.spec;
+  return (
+    <div className="space-y-1">
+      <Button size="sm" variant="outline" onClick={() => void download()} disabled={disabled}>
+        {downloading ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
+        Download scaffold
+      </Button>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
 
 function ProjectsView({
   projects,
@@ -120,6 +170,11 @@ function ProjectsView({
                   <span className="font-mono">{project.slug}</span>
                   <span>updated {relativeTime(project.updatedAt)}</span>
                 </div>
+                {source === "convex" && (
+                  <div className="pt-1">
+                    <DownloadScaffoldButton projectId={project.id} slug={project.slug} />
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}

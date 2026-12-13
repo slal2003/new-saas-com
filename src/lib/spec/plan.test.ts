@@ -21,6 +21,10 @@ describe("project plan", () => {
     expect(plan.modules).toContain("email");
     expect(plan.modules).toContain("analytics");
     expect(plan.envVars.map((envVar) => envVar.name)).toContain("STRIPE_SECRET_KEY");
+    expect(plan.workspace.resource.key).toBe("workspace");
+    expect(plan.workspace.resource.landingRoute).toBe(
+      "/dashboard/workspaces/:workspaceId",
+    );
     expect(plan.infra.every((step) => step.stubbed)).toBe(true);
     expect(plan.infra).toHaveLength(6);
   });
@@ -59,6 +63,40 @@ describe("project plan", () => {
     );
     expect(plan.renderable).toBe(false);
     expect(plan.blockers.join(" ")).toMatch(/0\.0\.9/);
+  });
+
+  it("plans OpenRouter BYOK without server keys", () => {
+    const plan = resolveProjectPlan(
+      normalizeProjectSpec({
+        name: "customer-ai",
+        description: "Customers bring their own OpenRouter key.",
+        features: { ai: { provider: "openrouter", keys: "byok" } },
+      }),
+    );
+    const envNames = plan.envVars.map((envVar) => envVar.name);
+
+    expect(plan.modules).toContain("ai");
+    expect(envNames).toEqual(
+      expect.arrayContaining(["AI_PROVIDER", "AI_KEY_MODE", "OPENROUTER_BASE_URL"]),
+    );
+    expect(envNames).not.toContain("OPENROUTER_API_KEY");
+    expect(envNames).not.toContain("COMMANDCODE_API_KEY");
+    expect(plan.warnings.join(" ")).toMatch(/openrouter/);
+  });
+
+  it("plans Moat with a deployment key", () => {
+    const plan = resolveProjectPlan(
+      normalizeProjectSpec({
+        name: "owner-ai",
+        description: "The owner runs on a Moat deployment key.",
+        features: { ai: { provider: "moat", keys: "server" } },
+      }),
+    );
+    const envNames = plan.envVars.map((envVar) => envVar.name);
+
+    expect(envNames).toContain("COMMANDCODE_API_KEY");
+    expect(envNames).toContain("COMMANDCODE_BASE_URL");
+    expect(envNames).not.toContain("OPENROUTER_API_KEY");
   });
 
   it("uses a stable slug", () => {

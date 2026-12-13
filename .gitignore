@@ -15,3 +15,6 @@ coverage/
 
 # Local agent state (taste memory, plans)
 .commandcode/
+.agents/skills/
+.claude/skills/
+graphify-out/

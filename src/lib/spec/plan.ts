@@ -1,27 +1,15 @@
 import type { ResolvedProjectSpec } from "@/lib/spec/schema";
 import { TEMPLATE_ID, TEMPLATE_VERSION } from "@/lib/template";
+import {
+  enabledFeatureModules,
+  type PlanEnvVar,
+  type TemplateModuleId,
+} from "@/lib/spec/modules";
+import { resolveWorkspace } from "@/lib/workspace/resolve";
+import type { WorkspacePlan } from "@/lib/workspace/types";
 
 export { TEMPLATE_ID, TEMPLATE_VERSION };
-
-export type TemplateModuleId =
-  | "app-shell"
-  | "auth"
-  | "dashboard"
-  | "settings"
-  | "billing"
-  | "demo"
-  | "convex-base"
-  | "infra-convex"
-  | "blog"
-  | "email"
-  | "analytics";
-
-export type PlanEnvVar = {
-  name: string;
-  visibility: "public" | "server";
-  required: boolean;
-  description: string;
-};
+export type { PlanEnvVar, TemplateModuleId } from "@/lib/spec/modules";
 
 export type InfraStep = {
   id: string;
@@ -41,6 +29,7 @@ export type ProjectPlan = {
   auth: { provider: ResolvedProjectSpec["auth"]; reason: string };
   payments: ResolvedProjectSpec["payments"];
   modules: TemplateModuleId[];
+  workspace: WorkspacePlan;
   envVars: PlanEnvVar[];
   infra: InfraStep[];
   directories: string[];
@@ -61,6 +50,7 @@ const BASE_ENV_VARS: PlanEnvVar[] = [
     visibility: "public",
     required: true,
     description: "Canonical app URL used for metadata and auth redirects.",
+    default: "http://localhost:3000",
   },
   {
     name: "NEXT_PUBLIC_CONVEX_URL",
@@ -116,26 +106,12 @@ const STRIPE_ENV_VARS: PlanEnvVar[] = [
   },
 ];
 
-const FEATURE_ENV_VARS: Record<string, PlanEnvVar> = {
-  resend: {
-    name: "RESEND_API_KEY",
-    visibility: "server",
-    required: true,
-    description: "Resend API key for transactional email.",
-  },
-  posthog: {
-    name: "NEXT_PUBLIC_POSTHOG_KEY",
-    visibility: "public",
-    required: true,
-    description: "PostHog project key for analytics.",
-  },
-};
-
 function envVarsFor(spec: ResolvedProjectSpec): PlanEnvVar[] {
   const vars = [...BASE_ENV_VARS];
   if (spec.payments === "stripe") vars.push(...STRIPE_ENV_VARS);
-  if (spec.features.email === "resend") vars.push(FEATURE_ENV_VARS.resend);
-  if (spec.features.analytics === "posthog") vars.push(FEATURE_ENV_VARS.posthog);
+  for (const feature of enabledFeatureModules(spec)) {
+    vars.push(...feature.envVars(spec));
+  }
   return vars;
 }
 
@@ -148,11 +124,10 @@ function modulesFor(spec: ResolvedProjectSpec): TemplateModuleId[] {
     "convex-base",
   ];
   if (spec.payments === "stripe") modules.push("billing");
-  if (spec.features.demo) modules.push("demo");
+  for (const feature of enabledFeatureModules(spec)) {
+    modules.push(feature.module);
+  }
   if (spec.deploy.convex === "self-hosted") modules.push("infra-convex");
-  if (spec.features.blog) modules.push("blog");
-  if (spec.features.email === "resend") modules.push("email");
-  if (spec.features.analytics === "posthog") modules.push("analytics");
   return modules;
 }
 
@@ -219,8 +194,9 @@ function infraStepsFor(spec: ResolvedProjectSpec): InfraStep[] {
 
 export function resolveProjectPlan(spec: ResolvedProjectSpec): ProjectPlan {
   const slug = slugify(spec.name) || "project";
+  const workspace = resolveWorkspace(spec.workspace);
   const blockers: string[] = [];
-  const warnings: string[] = [];
+  const warnings: string[] = [...workspace.warnings];
 
   if (spec.structure !== "simple") {
     blockers.push("The v0 scaffold download supports structure: simple only.");
@@ -234,12 +210,9 @@ export function resolveProjectPlan(spec: ResolvedProjectSpec): ProjectPlan {
     );
   }
 
-  if (spec.features.blog) warnings.push("Blog module is included as an opt-in folder.");
-  if (spec.features.email === "resend") {
-    warnings.push("Email module is included; RESEND_API_KEY must be set by hand.");
-  }
-  if (spec.features.analytics === "posthog") {
-    warnings.push("Analytics module is included; NEXT_PUBLIC_POSTHOG_KEY must be set by hand.");
+  for (const feature of enabledFeatureModules(spec)) {
+    const warning = feature.warning?.(spec);
+    if (warning) warnings.push(warning);
   }
 
   const authReason =
@@ -260,6 +233,7 @@ export function resolveProjectPlan(spec: ResolvedProjectSpec): ProjectPlan {
     auth: { provider: spec.auth, reason: authReason },
     payments: spec.payments,
     modules: modulesFor(spec),
+    workspace,
     envVars: envVarsFor(spec),
     infra: infraStepsFor(spec),
     directories,
