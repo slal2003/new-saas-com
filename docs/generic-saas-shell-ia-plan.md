@@ -249,30 +249,35 @@ as desktop; generated projects remain deterministic.
 
 ## 9. Progress
 
-Branch: `feat/generic-saas-shell`
+Branch: `feat/generic-saas-shell` (merged as #4), then
+`feat/workspace-scope-switchers`.
 
 Done:
 
+- **Phase 0 — complete.** Decisions are recorded in §0; the conventions entry
+  lives in `docs/04-conventions.md`. The two earlier IA drafts
+  (`workspace_layout.md`, `IA_workspace.md`) were never tracked in git, so this
+  pair (`generic-saas-shell-ia.md` + this plan) is canonical.
 - **Phase 1 — complete.** `workspace:` in `project.yaml`; zod input schema;
   `minimal` and `content-studio` presets; validator with path errors; resolver
   (routes, nav, breadcrumbs, landing routes); concrete path matcher;
-  spec/YAML/plan wiring. Covered by 46 workspace/spec/render tests.
+  spec/YAML/plan wiring.
 - **Phase 2 — partial.** Platform tables (`organizations`, `memberships`,
   `spaces`, `settings`, `auditEvents`); `convex/spaces.ts`
-  (`ensureDefault`, `listByType`, `get`, `create`, `archive`);
-  `convex/lib/scope.ts`; config-driven sidebar; scope breadcrumb; overview
-  strip; section nav; landing cards; `Home`, collection, settings, and
-  placeholder modules; `/dashboard/[...scope]` catch-all; `/dashboard` account
-  home.
+  (`ensureDefault`, `listByType`, `get`, `getChain`, `listSiblings`, `create`,
+  `archive`); `convex/lib/scope.ts`; config-driven sidebar; breadcrumb with
+  scope switchers and real names; overview strip; section nav; landing cards;
+  `Home`, collection, settings, and placeholder modules;
+  `/dashboard/[...scope]` catch-all; `/dashboard` account home; fixtures chain
+  for demo mode.
 - **Phase 4 — partial.** The renderer emits `src/workspace/config.json`; the
   runtime files ship from the template. A rendered `project.yaml` typechecks as
   a generated app.
 
 Next:
 
-1. Phase 0: consolidate the three IA docs and add the conventions entry.
-2. Phase 2: breadcrumb switcher menus, settings panels, fixtures for spaces,
-   server-side scope loading.
-3. Phase 3: the content-studio module set behind its feature module.
-4. Phase 5: the intake Workspace step and YAML diff.
-5. Phase 6: contract snapshots, permission matrix, a11y and mobile checks.
+1. Phase 2: scoped settings panels (`convex/settings.ts` get/set with
+   inheritance) and server-side scope loading.
+2. Phase 3: the content-studio module set behind its feature module.
+3. Phase 5: the intake Workspace step and YAML diff.
+4. Phase 6: contract snapshots, permission matrix, a11y and mobile checks.

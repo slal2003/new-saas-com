@@ -69,6 +69,27 @@ Rules:
 - `.env.example` lists every required variable; `SETUP.md` links each provider.
 - "Openable" is a phase gate: `npm run dev` must work with an empty env file.
 
+## Workspace shell
+
+- A generated app's workspace is defined by the optional `workspace:` section
+  of `project.yaml` and shipped as `src/workspace/config.json`.
+- Scopes use 2–5 layers with exactly one tenant root and one resource layer.
+  A `derived` layer stays out of the URL but still appears in the breadcrumb.
+- Two registries, kept separate:
+  - **Feature modules** (`src/lib/spec/modules.ts`) are opt-in and gate template
+    paths and env vars (blog, email, analytics, AI).
+  - **Workspace modules** (`src/workspace/modules.tsx`) contribute navigation,
+    sections, landing cards, and settings panels.
+- Route params use immutable ids; slugs are display labels. A resource has
+  exactly one parent.
+- Every domain record carries `orgId` and the resource id; query through the
+  `by_org_*` indexes rather than walking parents per request.
+- Platform tables: `organizations`, `memberships`, `spaces`, `settings`,
+  `auditEvents`. `spaceMemberships` and `invitations` ship with the `teams`
+  feature module.
+- Permissions start owner-only behind a `can()`-style check; do not add role
+  checks to UI only.
+
 ## Code and process
 
 - TypeScript strict; validate inputs at boundaries with zod/Convex validators.

@@ -2,17 +2,31 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Blocks } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCapabilities } from "@/lib/capabilities";
 import { cn } from "@/lib/utils";
 import { ModuleContent } from "@/workspace/modules";
+import {
+  buildDemoChain,
+  scopeNodeFor,
+  type ScopeNode,
+} from "@/workspace/scope-chain";
 import type { ResolvedModule, WorkspacePlan, WorkspaceRouteMatch } from "@/workspace/types";
 import { ScopeBreadcrumb } from "./scope-breadcrumb";
+
+type SpaceRow = {
+  _id: string;
+  parentId?: string | null;
+  type: string;
+  key: string;
+  name: string;
+};
 
 function ConvexBootstrap() {
   const ensureDefault = useMutation(api.spaces.ensureDefault);
@@ -56,14 +70,17 @@ function ScopeLanding({
   );
 }
 
-export function ScopeShell({
+function ScopeShellView({
   plan,
   match,
+  chain,
+  interactive,
 }: {
   plan: WorkspacePlan;
   match: WorkspaceRouteMatch;
+  chain: ScopeNode[];
+  interactive: boolean;
 }) {
-  const capabilities = getCapabilities();
   const isAccountScope = match.layer.role === "tenant";
   const scopedModules = plan.modules.filter((module) =>
     isAccountScope
@@ -71,13 +88,14 @@ export function ScopeShell({
       : module.scope === match.layer.key,
   );
   const contextName =
-    match.params[match.layer.urlParam] ?? match.layer.label;
+    scopeNodeFor(chain, match.layer.key)?.name ??
+    match.params[match.layer.urlParam] ??
+    match.layer.label;
   const listHref = match.layer.listRoute;
 
   return (
     <div className="space-y-5">
-      {capabilities.data.mode === "convex" ? <ConvexBootstrap /> : null}
-      <ScopeBreadcrumb plan={plan} match={match} />
+      <ScopeBreadcrumb plan={plan} match={match} chain={chain} interactive={interactive} />
 
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
@@ -129,5 +147,61 @@ export function ScopeShell({
         <ScopeLanding modules={scopedModules} layerLabel={match.layer.label} />
       )}
     </div>
+  );
+}
+
+function ConvexScopeShell({
+  plan,
+  match,
+}: {
+  plan: WorkspacePlan;
+  match: WorkspaceRouteMatch;
+}) {
+  const spaceId = match.params[match.layer.urlParam];
+  const rows = useQuery(
+    api.spaces.getChain,
+    spaceId ? { spaceId: spaceId as Id<"spaces"> } : "skip",
+  ) as SpaceRow[] | undefined;
+  const chain: ScopeNode[] = (rows ?? []).map((row) => ({
+    id: row._id,
+    parentId: row.parentId ?? null,
+    type: row.type,
+    key: row.key,
+    name: row.name,
+  }));
+
+  return (
+    <>
+      <ConvexBootstrap />
+      <ScopeShellView
+        plan={plan}
+        match={match}
+        chain={chain}
+        interactive
+      />
+    </>
+  );
+}
+
+export function ScopeShell({
+  plan,
+  match,
+}: {
+  plan: WorkspacePlan;
+  match: WorkspaceRouteMatch;
+}) {
+  const capabilities = getCapabilities();
+
+  if (capabilities.data.mode === "convex") {
+    return <ConvexScopeShell plan={plan} match={match} />;
+  }
+
+  return (
+    <ScopeShellView
+      plan={plan}
+      match={match}
+      chain={buildDemoChain(plan, match)}
+      interactive={false}
+    />
   );
 }
