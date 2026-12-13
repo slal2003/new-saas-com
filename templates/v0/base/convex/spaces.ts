@@ -46,6 +46,56 @@ export const get = query({
   },
 });
 
+/** Root-to-leaf chain for the breadcrumb; bounded by the maximum layer depth. */
+export const getChain = query({
+  args: { spaceId: v.id("spaces") },
+  returns: v.array(v.any()),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const membership = await findMembership(ctx, userId);
+    if (!membership) return [];
+
+    const chain = [];
+    let current = await ctx.db.get(args.spaceId);
+    let guard = 0;
+    while (current && current.orgId === membership.orgId && guard < 8) {
+      chain.unshift(current);
+      current = current.parentId ? await ctx.db.get(current.parentId) : null;
+      guard += 1;
+    }
+    return chain;
+  },
+});
+
+/** Siblings under the same parent (or the same type at the org root). */
+export const listSiblings = query({
+  args: { spaceId: v.id("spaces") },
+  returns: v.array(v.any()),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const space = await requireSpace(ctx, userId, args.spaceId);
+
+    const rows = space.parentId
+      ? await ctx.db
+          .query("spaces")
+          .withIndex("by_parent", (q) => q.eq("parentId", space.parentId))
+          .take(100)
+      : await ctx.db
+          .query("spaces")
+          .withIndex("by_org_type", (q) =>
+            q.eq("orgId", space.orgId).eq("type", space.type),
+          )
+          .take(100);
+
+    return rows.filter(
+      (row) =>
+        row.archivedAt === undefined &&
+        row.type === space.type &&
+        (space.parentId ? true : row.parentId === undefined),
+    );
+  },
+});
+
 export const create = mutation({
   args: {
     type: v.string(),

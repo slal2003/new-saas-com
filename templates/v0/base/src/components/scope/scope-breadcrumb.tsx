@@ -2,14 +2,20 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { scopeNodeFor, type ScopeNode } from "@/workspace/scope-chain";
 import type { WorkspacePlan, WorkspaceRouteMatch } from "@/workspace/types";
+import { ScopeSwitcher } from "./scope-switcher";
 
 export function ScopeBreadcrumb({
   plan,
   match,
+  chain,
+  interactive,
 }: {
   plan: WorkspacePlan;
   match: WorkspaceRouteMatch;
+  chain: ScopeNode[];
+  interactive: boolean;
 }) {
   const visible = plan.breadcrumbLayers
     .map((key) => plan.layers.find((layer) => layer.key === key))
@@ -30,16 +36,23 @@ export function ScopeBreadcrumb({
       {visible.map((layer) => {
         const isCurrent = layer.index === match.layer.index && !match.module;
         const href = layer.landingRoute ?? layer.listRoute ?? "/dashboard";
+        const node = scopeNodeFor(chain, layer.key);
+        const label = node?.name ?? layer.label;
+
         return (
           <span key={layer.key} className="flex items-center gap-1">
             <span aria-hidden>/</span>
-            <Link
-              href={href}
-              aria-current={isCurrent ? "page" : undefined}
-              className={cn(crumbClass, isCurrent && currentClass)}
-            >
-              {layer.label}
-            </Link>
+            {node && layer.switcher && interactive ? (
+              <ScopeSwitcher layer={layer} node={node} />
+            ) : (
+              <Link
+                href={href}
+                aria-current={isCurrent ? "page" : undefined}
+                className={cn(crumbClass, isCurrent && currentClass)}
+              >
+                {label}
+              </Link>
+            )}
           </span>
         );
       })}
